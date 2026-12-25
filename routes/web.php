@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\ComplaintResponseController;
+use App\Http\Controllers\ComplaintStatusController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\PraktikumController;
@@ -13,9 +15,23 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 Route::redirect('/dashboard', '/');
 
-Route::get('/pengaduan', [ComplaintController::class, 'index'])->name('complaints.index');
-Route::get('/pengaduan/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
-Route::get('/kategori', [CategoryController::class, 'index'])->name('categories.index');
+Route::resource('pengaduan', ComplaintController::class)
+    ->parameters(['pengaduan' => 'complaint'])
+    ->names('complaints');
+Route::delete('/pengaduan/{complaint}/lampiran/{attachment}', [ComplaintController::class, 'destroyAttachment'])
+    ->name('complaints.attachments.destroy');
+Route::patch('/pengaduan/{complaint}/status', [ComplaintStatusController::class, 'update'])
+    ->name('complaints.status.update');
+Route::post('/pengaduan/{complaint}/tanggapan', [ComplaintResponseController::class, 'store'])
+    ->name('complaints.responses.store');
+Route::delete('/pengaduan/{complaint}/tanggapan/{response}', [ComplaintResponseController::class, 'destroy'])
+    ->name('complaints.responses.destroy');
+
+Route::resource('kategori', CategoryController::class)
+    ->parameters(['kategori' => 'category'])
+    ->except('show')
+    ->names('categories');
+
 Route::get('/pengguna', [UserController::class, 'index'])->name('users.index');
 
 // ===== Bawaan template / mahasiswa lain (jangan dihapus) =====

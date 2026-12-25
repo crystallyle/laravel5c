@@ -20,6 +20,19 @@
 
 @section('content')
     <div class="col-lg-8">
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        @endif
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ session('error') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        @endif
+
         {{-- Informasi utama --}}
         <div class="card mb-4">
             <div class="card-header d-flex align-items-center">
@@ -72,23 +85,27 @@
             <div class="card-header">
                 <h3 class="card-title">Lampiran ({{ $complaint->attachments->count() }})</h3>
             </div>
-            <ul class="list-group list-group-flush">
-                @forelse ($complaint->attachments as $file)
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
-                        <span>
-                            <i class="bi {{ str_starts_with($file->mime_type, 'image/') ? 'bi-file-earmark-image' : 'bi-file-earmark' }} me-2"
-                                aria-hidden="true"></i>{{ $file->file_name }}
-                        </span>
-                        <span class="d-flex align-items-center gap-2">
-                            <small class="text-secondary">{{ Format::ukuranFile($file->file_size) }}</small>
-                            <a href="{{ asset('storage/' . $file->file_path) }}" target="_blank"
-                                class="btn btn-sm btn-outline-secondary">Buka</a>
-                        </span>
-                    </li>
-                @empty
-                    <li class="list-group-item text-center text-secondary">Tidak ada lampiran.</li>
-                @endforelse
-            </ul>
+            @if ($complaint->attachments->isEmpty())
+                <div class="card-body text-center text-secondary">Tidak ada lampiran.</div>
+            @else
+                <div class="card-body">
+                    <div class="row g-3">
+                        @foreach ($complaint->attachments as $file)
+                            <div class="col-6 col-md-4">
+                                <a href="{{ asset('storage/' . $file->file_path) }}" target="_blank">
+                                    <img src="{{ asset('storage/' . $file->file_path) }}"
+                                        alt="{{ $file->file_name }}" class="img-thumbnail w-100"
+                                        style="height: 140px; object-fit: cover;">
+                                </a>
+                                <div class="small mt-1 text-truncate" title="{{ $file->file_name }}">
+                                    {{ $file->file_name }}
+                                </div>
+                                <div class="small text-secondary">{{ Format::ukuranFile($file->file_size) }}</div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- Tanggapan --}}
@@ -99,14 +116,26 @@
             <ul class="list-group list-group-flush">
                 @forelse ($complaint->responses as $response)
                     <li class="list-group-item">
-                        <div class="d-flex justify-content-between">
-                            <strong>
-                                {{ $response->user?->name ?? 'Pengguna dihapus' }}
-                                @if ($response->user?->role === 'admin')
-                                    <span class="badge text-bg-danger ms-1">Admin</span>
-                                @endif
-                            </strong>
-                            <small class="text-secondary">{{ Format::tanggalWaktu($response->created_at) }}</small>
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <strong>
+                                    {{ $response->user?->name ?? 'Pengguna dihapus' }}
+                                    @if ($response->user?->role === 'admin')
+                                        <span class="badge text-bg-danger ms-1">Admin</span>
+                                    @endif
+                                </strong>
+                                <small class="text-secondary ms-2">{{ Format::tanggalWaktu($response->created_at) }}</small>
+                            </div>
+                            <form method="POST"
+                                action="{{ route('complaints.responses.destroy', [$complaint, $response]) }}"
+                                onsubmit="return confirm('Hapus tanggapan ini?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    aria-label="Hapus tanggapan">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </form>
                         </div>
                         <div class="mt-1">{!! nl2br(e($response->message)) !!}</div>
                     </li>
@@ -114,10 +143,66 @@
                     <li class="list-group-item text-center text-secondary">Belum ada tanggapan.</li>
                 @endforelse
             </ul>
+            <form method="POST" action="{{ route('complaints.responses.store', $complaint) }}">
+                @csrf
+                <div class="card-body border-top">
+                    <label for="message" class="form-label">Tulis tanggapan</label>
+                    <textarea id="message" name="message" rows="3" maxlength="2000"
+                        class="form-control @error('message') is-invalid @enderror"
+                        placeholder="Tulis tanggapan untuk laporan ini...">{{ old('message') }}</textarea>
+                    @error('message')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-send me-1" aria-hidden="true"></i> Kirim Tanggapan
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
     <div class="col-lg-4">
+        {{-- Ubah status --}}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title">Ubah Status</h3>
+            </div>
+            <form method="POST" action="{{ route('complaints.status.update', $complaint) }}">
+                @csrf
+                @method('PATCH')
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="status" class="form-label">Status</label>
+                        <select id="status" name="status" class="form-select @error('status') is-invalid @enderror">
+                            @foreach (Format::STATUS as $key => $item)
+                                <option value="{{ $key }}" @selected(old('status', $complaint->status) === $key)>
+                                    {{ $item['label'] }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('status')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="mb-0">
+                        <label for="note" class="form-label">Catatan (opsional)</label>
+                        <textarea id="note" name="note" rows="3" maxlength="500"
+                            class="form-control @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
+                        @error('note')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Simpan Status
+                    </button>
+                </div>
+            </form>
+        </div>
+
         {{-- Riwayat status --}}
         <div class="card mb-4">
             <div class="card-header">
@@ -153,8 +238,21 @@
             </ul>
         </div>
 
-        <a href="{{ route('complaints.index') }}" class="btn btn-outline-secondary w-100 mb-4">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Kembali ke daftar
-        </a>
+        <div class="d-grid gap-2 mb-4">
+            <a href="{{ route('complaints.edit', $complaint) }}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1" aria-hidden="true"></i> Ubah pengaduan
+            </a>
+            <form method="POST" action="{{ route('complaints.destroy', $complaint) }}"
+                onsubmit="return confirm('Hapus pengaduan {{ $complaint->ticket_code }}?')">
+                @csrf
+                @method('DELETE')
+                <button type="submit" class="btn btn-outline-danger w-100">
+                    <i class="bi bi-trash me-1" aria-hidden="true"></i> Hapus pengaduan
+                </button>
+            </form>
+            <a href="{{ route('complaints.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Kembali ke daftar
+            </a>
+        </div>
     </div>
 @endsection
