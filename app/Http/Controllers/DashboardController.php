@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Complaint;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -30,6 +31,8 @@ class DashboardController extends Controller
                 ->latest()
                 ->take(5)
                 ->get(),
+            // Hasil pengecekan scheduler, hanya untuk admin
+            'stale' => $user->isAdmin() ? Cache::get('complaints.stale') : null,
         ]);
     }
 }

@@ -137,4 +137,5 @@
             </div>
         </div>
     @endif
+     @includeWhen($isAdmin, 'dashboard.stale')
 @endsection
