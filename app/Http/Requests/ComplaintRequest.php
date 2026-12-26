@@ -2,18 +2,23 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Complaint;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ComplaintRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $complaint = $this->route('complaint');
+
+        return $complaint
+            ? $this->user()->can('update', $complaint)
+            : $this->user()->can('create', Complaint::class);
     }
 
     public function rules(): array
     {
-        $rules = [
+        return [
             'category_id' => ['required', 'exists:categories,id'],
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string', 'max:5000'],
@@ -23,20 +28,11 @@ class ComplaintRequest extends FormRequest
             'attachments' => ['nullable', 'array', 'max:3'],
             'attachments.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
-
-        // Pelapor hanya dipilih saat membuat laporan baru
-        if ($this->isMethod('post')) {
-            $rules['user_id'] = ['required', 'exists:users,id'];
-        }
-
-        return $rules;
     }
 
     public function messages(): array
     {
         return [
-            'user_id.required' => 'Pelapor wajib dipilih.',
-            'user_id.exists' => 'Pelapor tidak valid.',
             'category_id.required' => 'Kategori wajib dipilih.',
             'category_id.exists' => 'Kategori tidak valid.',
             'title.required' => 'Judul pengaduan wajib diisi.',

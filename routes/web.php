@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\ComplaintResponseController;
@@ -8,31 +10,53 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PeriodeController;
 use App\Http\Controllers\PraktikumController;
 use App\Http\Controllers\ProdiController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\AdminOnly;
 use Illuminate\Support\Facades\Route;
 
-// ===== Sistem Pengaduan =====
-Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-Route::redirect('/dashboard', '/');
+// ===== Autentikasi (tamu) =====
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::get('/daftar', [RegisterController::class, 'create'])->name('register');
+    Route::post('/daftar', [RegisterController::class, 'store'])->name('register.store');
+});
 
-Route::resource('pengaduan', ComplaintController::class)
-    ->parameters(['pengaduan' => 'complaint'])
-    ->names('complaints');
-Route::delete('/pengaduan/{complaint}/lampiran/{attachment}', [ComplaintController::class, 'destroyAttachment'])
-    ->name('complaints.attachments.destroy');
-Route::patch('/pengaduan/{complaint}/status', [ComplaintStatusController::class, 'update'])
-    ->name('complaints.status.update');
-Route::post('/pengaduan/{complaint}/tanggapan', [ComplaintResponseController::class, 'store'])
-    ->name('complaints.responses.store');
-Route::delete('/pengaduan/{complaint}/tanggapan/{response}', [ComplaintResponseController::class, 'destroy'])
-    ->name('complaints.responses.destroy');
+// ===== Harus login =====
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 
-Route::resource('kategori', CategoryController::class)
-    ->parameters(['kategori' => 'category'])
-    ->except('show')
-    ->names('categories');
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::redirect('/dashboard', '/');
 
-Route::get('/pengguna', [UserController::class, 'index'])->name('users.index');
+    // Pengaduan: admin dan user (dibatasi oleh ComplaintPolicy)
+    Route::resource('pengaduan', ComplaintController::class)
+        ->parameters(['pengaduan' => 'complaint'])
+        ->names('complaints');
+    Route::delete('/pengaduan/{complaint}/lampiran/{attachment}', [ComplaintController::class, 'destroyAttachment'])
+        ->name('complaints.attachments.destroy');
+    Route::post('/pengaduan/{complaint}/tanggapan', [ComplaintResponseController::class, 'store'])
+        ->name('complaints.responses.store');
+    Route::delete('/pengaduan/{complaint}/tanggapan/{response}', [ComplaintResponseController::class, 'destroy'])
+        ->name('complaints.responses.destroy');
+
+    // Khusus admin
+    Route::middleware(AdminOnly::class)->group(function () {
+        Route::patch('/pengaduan/{complaint}/status', [ComplaintStatusController::class, 'update'])
+            ->name('complaints.status.update');
+
+        Route::resource('kategori', CategoryController::class)
+            ->parameters(['kategori' => 'category'])
+            ->except('show')
+            ->names('categories');
+
+        Route::get('/pengguna', [UserController::class, 'index'])->name('users.index');
+    });
+});
 
 // ===== Bawaan template / mahasiswa lain (jangan dihapus) =====
 Route::view('/tables', 'tables')->name('tables');

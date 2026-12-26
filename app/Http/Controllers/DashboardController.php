@@ -4,22 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Complaint;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $perStatus = Complaint::selectRaw('status, COUNT(*) as total')
+        $user = $request->user();
+
+        $perStatus = Complaint::visibleTo($user)
+            ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
         return view('dashboard', [
             'total' => $perStatus->sum(),
             'perStatus' => $perStatus,
-            'perCategory' => Category::withCount('complaints')
+            'perCategory' => Category::withCount([
+                'complaints' => fn ($query) => $query->visibleTo($user),
+            ])
                 ->orderByDesc('complaints_count')
                 ->get(),
-            'latest' => Complaint::with(['user', 'category'])
+            'latest' => Complaint::visibleTo($user)
+                ->with(['user', 'category'])
                 ->latest()
                 ->take(5)
                 ->get(),

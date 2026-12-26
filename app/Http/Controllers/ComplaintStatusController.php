@@ -4,16 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Complaint;
 use App\Models\ComplaintStatusHistory;
-use App\Models\User;
 use App\Support\Format;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 class ComplaintStatusController extends Controller
 {
     public function update(Request $request, Complaint $complaint)
     {
+        Gate::authorize('changeStatus', $complaint);
+
         $data = $request->validate([
             'status' => ['required', Rule::in(array_keys(Format::STATUS))],
             'note' => ['nullable', 'string', 'max:500'],
@@ -27,12 +29,7 @@ class ComplaintStatusController extends Controller
             return back()->with('error', 'Status tidak berubah. Pilih status yang berbeda dari status saat ini.');
         }
 
-        // Sementara: admin pertama. Setelah login dibuat, diganti dengan auth()->user()
-        $admin = User::where('role', 'admin')->orderBy('id')->first();
-
-        if (! $admin) {
-            return back()->with('error', 'Belum ada akun admin. Jalankan seeder terlebih dahulu.');
-        }
+        $admin = $request->user();
 
         DB::transaction(function () use ($complaint, $data, $admin) {
             $oldStatus = $complaint->status;

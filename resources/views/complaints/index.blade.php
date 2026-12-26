@@ -4,7 +4,7 @@
 @section('breadcrumb')
     <div class="row">
         <div class="col-sm-6">
-            <h1 class="mb-0 fs-3">Daftar Pengaduan</h1>
+            <h1 class="mb-0 fs-3">{{ auth()->user()->isAdmin() ? 'Daftar Pengaduan' : 'Pengaduan Saya' }}</h1>
         </div>
         <div class="col-sm-6">
             <nav aria-label="breadcrumb">
@@ -28,7 +28,9 @@
 
         <div class="card mb-4">
             <div class="card-header d-flex align-items-center">
-                <h3 class="card-title me-auto">Daftar Pengaduan</h3>
+                <h3 class="card-title me-auto">
+                    {{ auth()->user()->isAdmin() ? 'Semua Pengaduan' : 'Pengaduan yang Saya Kirim' }}
+                </h3>
                 <a href="{{ route('complaints.create') }}" class="btn btn-sm btn-success">
                     <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Buat Pengaduan
                 </a>
@@ -103,21 +105,25 @@
                                                 aria-label="Detail {{ $complaint->ticket_code }}">
                                                 <i class="bi bi-eye" aria-hidden="true"></i>
                                             </a>
-                                            <a href="{{ route('complaints.edit', $complaint) }}"
-                                                class="btn btn-outline-secondary"
-                                                aria-label="Ubah {{ $complaint->ticket_code }}">
-                                                <i class="bi bi-pencil" aria-hidden="true"></i>
-                                            </a>
-                                            <form method="POST" action="{{ route('complaints.destroy', $complaint) }}"
-                                                onsubmit="return confirm('Hapus pengaduan {{ $complaint->ticket_code }}?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-outline-danger"
-                                                    style="border-top-left-radius: 0; border-bottom-left-radius: 0;"
-                                                    aria-label="Hapus {{ $complaint->ticket_code }}">
-                                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                                </button>
-                                            </form>
+                                            @can('update', $complaint)
+                                                <a href="{{ route('complaints.edit', $complaint) }}"
+                                                    class="btn btn-outline-secondary"
+                                                    aria-label="Ubah {{ $complaint->ticket_code }}">
+                                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                                </a>
+                                            @endcan
+                                            @can('delete', $complaint)
+                                                <form method="POST" action="{{ route('complaints.destroy', $complaint) }}"
+                                                    onsubmit="return confirm('Hapus pengaduan {{ $complaint->ticket_code }}?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-outline-danger"
+                                                        style="border-top-left-radius: 0; border-bottom-left-radius: 0;"
+                                                        aria-label="Hapus {{ $complaint->ticket_code }}">
+                                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>

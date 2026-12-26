@@ -7,9 +7,9 @@ use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\ComplaintAttachment;
 use App\Models\ComplaintStatusHistory;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -19,7 +19,8 @@ class ComplaintController extends Controller
 
     public function index(Request $request)
     {
-        $complaints = Complaint::with(['user', 'category'])
+        $complaints = Complaint::visibleTo($request->user())
+            ->with(['user', 'category'])
             ->when($request->filled('q'), function ($query) use ($request) {
                 $keyword = $request->q;
                 $query->where(function ($sub) use ($keyword) {
@@ -43,7 +44,6 @@ class ComplaintController extends Controller
     {
         return view('complaints.create', [
             'categories' => Category::orderBy('name')->get(),
-            'users' => User::where('role', 'user')->orderBy('name')->get(),
         ]);
     }
 
@@ -52,6 +52,7 @@ class ComplaintController extends Controller
         $complaint = DB::transaction(function () use ($request) {
             $complaint = Complaint::create([
                 ...$request->safe()->except('attachments'),
+                'user_id' => $request->user()->id,
                 'ticket_code' => $this->generateTicketCode(),
                 'status' => 'diterima',
             ]);
@@ -59,7 +60,7 @@ class ComplaintController extends Controller
             // Catat status awal di riwayat
             ComplaintStatusHistory::create([
                 'complaint_id' => $complaint->id,
-                'changed_by' => $complaint->user_id,
+                'changed_by' => $request->user()->id,
                 'old_status' => null,
                 'new_status' => 'diterima',
                 'note' => 'Laporan dibuat',
@@ -76,6 +77,8 @@ class ComplaintController extends Controller
 
     public function show(Complaint $complaint)
     {
+        Gate::authorize('view', $complaint);
+
         $complaint->load([
             'user',
             'category',
@@ -90,6 +93,8 @@ class ComplaintController extends Controller
 
     public function edit(Complaint $complaint)
     {
+        Gate::authorize('update', $complaint);
+
         return view('complaints.edit', [
             'complaint' => $complaint->load(['user', 'attachments']),
             'categories' => Category::orderBy('name')->get(),
@@ -120,6 +125,8 @@ class ComplaintController extends Controller
 
     public function destroy(Complaint $complaint)
     {
+        Gate::authorize('delete', $complaint);
+
         $code = $complaint->ticket_code;
         $complaint->delete(); // soft delete, file foto tetap disimpan
 
@@ -129,6 +136,8 @@ class ComplaintController extends Controller
 
     public function destroyAttachment(Complaint $complaint, ComplaintAttachment $attachment)
     {
+        Gate::authorize('update', $complaint);
+
         // Pastikan lampiran memang milik pengaduan ini
         abort_if($attachment->complaint_id !== $complaint->id, 404);
 

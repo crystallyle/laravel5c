@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -30,6 +31,12 @@ class Complaint extends Model
             'is_anonymous' => 'boolean',
             'completed_at' => 'datetime',
         ];
+    }
+
+    // Admin melihat semua pengaduan, user hanya miliknya sendiri
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->isAdmin() ? $query : $query->where('user_id', $user->id);
     }
 
     public function user()

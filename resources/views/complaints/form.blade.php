@@ -7,27 +7,12 @@
         <label class="form-label">Kode Tiket</label>
         <input type="text" class="form-control" value="{{ $c->ticket_code }}" disabled>
     </div>
-    <div class="mb-3">
-        <label class="form-label">Pelapor</label>
-        <input type="text" class="form-control" value="{{ $c->user?->name ?? '-' }}" disabled>
-    </div>
-@else
-    <div class="mb-3">
-        <label for="user_id" class="form-label">Pelapor</label>
-        <select id="user_id" name="user_id" class="form-select @error('user_id') is-invalid @enderror">
-            <option value="">-- Pilih pelapor --</option>
-            @foreach ($users as $user)
-                <option value="{{ $user->id }}" @selected((string) old('user_id') === (string) $user->id)>
-                    {{ $user->name }}
-                </option>
-            @endforeach
-        </select>
-        @error('user_id')
-            <div class="invalid-feedback">{{ $message }}</div>
-        @enderror
-        <div class="form-text">Sementara dipilih manual. Setelah login dibuat, otomatis memakai user yang sedang masuk.</div>
-    </div>
 @endif
+
+<div class="mb-3">
+    <label class="form-label">Pelapor</label>
+    <input type="text" class="form-control" value="{{ ($c?->user ?? auth()->user())->name }}" disabled>
+</div>
 
 <div class="mb-3">
     <label for="category_id" class="form-label">Kategori</label>

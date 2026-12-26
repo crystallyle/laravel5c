@@ -126,16 +126,18 @@
                                 </strong>
                                 <small class="text-secondary ms-2">{{ Format::tanggalWaktu($response->created_at) }}</small>
                             </div>
-                            <form method="POST"
-                                action="{{ route('complaints.responses.destroy', [$complaint, $response]) }}"
-                                onsubmit="return confirm('Hapus tanggapan ini?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger"
-                                    aria-label="Hapus tanggapan">
-                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                </button>
-                            </form>
+                            @if (auth()->user()->isAdmin() || $response->user_id === auth()->id())
+                                <form method="POST"
+                                    action="{{ route('complaints.responses.destroy', [$complaint, $response]) }}"
+                                    onsubmit="return confirm('Hapus tanggapan ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        aria-label="Hapus tanggapan">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            @endif
                         </div>
                         <div class="mt-1">{!! nl2br(e($response->message)) !!}</div>
                     </li>
@@ -143,65 +145,69 @@
                     <li class="list-group-item text-center text-secondary">Belum ada tanggapan.</li>
                 @endforelse
             </ul>
-            <form method="POST" action="{{ route('complaints.responses.store', $complaint) }}">
-                @csrf
-                <div class="card-body border-top">
-                    <label for="message" class="form-label">Tulis tanggapan</label>
-                    <textarea id="message" name="message" rows="3" maxlength="2000"
-                        class="form-control @error('message') is-invalid @enderror"
-                        placeholder="Tulis tanggapan untuk laporan ini...">{{ old('message') }}</textarea>
-                    @error('message')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-                <div class="card-footer">
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-send me-1" aria-hidden="true"></i> Kirim Tanggapan
-                    </button>
-                </div>
-            </form>
+            @can('respond', $complaint)
+                <form method="POST" action="{{ route('complaints.responses.store', $complaint) }}">
+                    @csrf
+                    <div class="card-body border-top">
+                        <label for="message" class="form-label">Tulis tanggapan</label>
+                        <textarea id="message" name="message" rows="3" maxlength="2000"
+                            class="form-control @error('message') is-invalid @enderror"
+                            placeholder="Tulis tanggapan untuk laporan ini...">{{ old('message') }}</textarea>
+                        @error('message')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-send me-1" aria-hidden="true"></i> Kirim Tanggapan
+                        </button>
+                    </div>
+                </form>
+            @endcan
         </div>
     </div>
 
     <div class="col-lg-4">
-        {{-- Ubah status --}}
-        <div class="card mb-4">
-            <div class="card-header">
-                <h3 class="card-title">Ubah Status</h3>
+        {{-- Ubah status (khusus admin) --}}
+        @can('changeStatus', $complaint)
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Ubah Status</h3>
+                </div>
+                <form method="POST" action="{{ route('complaints.status.update', $complaint) }}">
+                    @csrf
+                    @method('PATCH')
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select id="status" name="status" class="form-select @error('status') is-invalid @enderror">
+                                @foreach (Format::STATUS as $key => $item)
+                                    <option value="{{ $key }}" @selected(old('status', $complaint->status) === $key)>
+                                        {{ $item['label'] }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('status')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="mb-0">
+                            <label for="note" class="form-label">Catatan (opsional)</label>
+                            <textarea id="note" name="note" rows="3" maxlength="500"
+                                class="form-control @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
+                            @error('note')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-warning w-100">
+                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Simpan Status
+                        </button>
+                    </div>
+                </form>
             </div>
-            <form method="POST" action="{{ route('complaints.status.update', $complaint) }}">
-                @csrf
-                @method('PATCH')
-                <div class="card-body">
-                    <div class="mb-3">
-                        <label for="status" class="form-label">Status</label>
-                        <select id="status" name="status" class="form-select @error('status') is-invalid @enderror">
-                            @foreach (Format::STATUS as $key => $item)
-                                <option value="{{ $key }}" @selected(old('status', $complaint->status) === $key)>
-                                    {{ $item['label'] }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('status')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                    <div class="mb-0">
-                        <label for="note" class="form-label">Catatan (opsional)</label>
-                        <textarea id="note" name="note" rows="3" maxlength="500"
-                            class="form-control @error('note') is-invalid @enderror">{{ old('note') }}</textarea>
-                        @error('note')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
-                    </div>
-                </div>
-                <div class="card-footer">
-                    <button type="submit" class="btn btn-warning w-100">
-                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i> Simpan Status
-                    </button>
-                </div>
-            </form>
-        </div>
+        @endcan
 
         {{-- Riwayat status --}}
         <div class="card mb-4">
@@ -239,17 +245,21 @@
         </div>
 
         <div class="d-grid gap-2 mb-4">
-            <a href="{{ route('complaints.edit', $complaint) }}" class="btn btn-primary">
-                <i class="bi bi-pencil me-1" aria-hidden="true"></i> Ubah pengaduan
-            </a>
-            <form method="POST" action="{{ route('complaints.destroy', $complaint) }}"
-                onsubmit="return confirm('Hapus pengaduan {{ $complaint->ticket_code }}?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-danger w-100">
-                    <i class="bi bi-trash me-1" aria-hidden="true"></i> Hapus pengaduan
-                </button>
-            </form>
+            @can('update', $complaint)
+                <a href="{{ route('complaints.edit', $complaint) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1" aria-hidden="true"></i> Ubah pengaduan
+                </a>
+            @endcan
+            @can('delete', $complaint)
+                <form method="POST" action="{{ route('complaints.destroy', $complaint) }}"
+                    onsubmit="return confirm('Hapus pengaduan {{ $complaint->ticket_code }}?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger w-100">
+                        <i class="bi bi-trash me-1" aria-hidden="true"></i> Hapus pengaduan
+                    </button>
+                </form>
+            @endcan
             <a href="{{ route('complaints.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Kembali ke daftar
             </a>
