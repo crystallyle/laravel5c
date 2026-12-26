@@ -18,6 +18,7 @@
 
 @section('content')
     @php
+        $isAdmin = auth()->user()->isAdmin();
         $ikon = [
             'diterima' => 'bi-envelope-check-fill',
             'diproses' => 'bi-hourglass-split',
@@ -25,11 +26,20 @@
         ];
     @endphp
 
+    @if (session('success'))
+        <div class="col-12">
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+            </div>
+        </div>
+    @endif
+
     <div class="col-md-3 col-6">
         <div class="info-box">
             <span class="info-box-icon text-bg-primary shadow-sm"><i class="bi bi-inbox-fill"></i></span>
             <div class="info-box-content">
-                <span class="info-box-text">Total Pengaduan</span>
+                <span class="info-box-text">{{ $isAdmin ? 'Total Pengaduan' : 'Pengaduan Saya' }}</span>
                 <span class="info-box-number">{{ $total }}</span>
             </div>
         </div>
@@ -49,10 +59,15 @@
         </div>
     @endforeach
 
-    <div class="col-lg-7">
+    <div class="{{ $isAdmin ? 'col-lg-7' : 'col-12' }}">
         <div class="card mb-4">
-            <div class="card-header d-flex align-items-center">
-                <h3 class="card-title me-auto">Pengaduan Terbaru</h3>
+            <div class="card-header d-flex align-items-center gap-2">
+                <h3 class="card-title me-auto">{{ $isAdmin ? 'Pengaduan Terbaru' : 'Pengaduan Terbaru Saya' }}</h3>
+                @unless ($isAdmin)
+                    <a href="{{ route('complaints.create') }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Buat Pengaduan
+                    </a>
+                @endunless
                 <a href="{{ route('complaints.index') }}" class="btn btn-sm btn-outline-primary">Lihat semua</a>
             </div>
             <div class="card-body p-0">
@@ -84,7 +99,9 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-secondary">Belum ada pengaduan.</td>
+                                    <td colspan="5" class="text-center text-secondary py-4">
+                                        {{ $isAdmin ? 'Belum ada pengaduan.' : 'Anda belum mengirim pengaduan.' }}
+                                    </td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -94,28 +111,30 @@
         </div>
     </div>
 
-    <div class="col-lg-5">
-        <div class="card mb-4">
-            <div class="card-header">
-                <h3 class="card-title">Pengaduan per Kategori</h3>
-            </div>
-            <div class="card-body">
-                @forelse ($perCategory as $item)
-                    @php($persen = $total > 0 ? round($item->complaints_count / $total * 100) : 0)
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between small">
-                            <a href="{{ route('complaints.index', ['category_id' => $item->id]) }}">{{ $item->name }}</a>
-                            <span>{{ $item->complaints_count }} ({{ $persen }}%)</span>
+    @if ($isAdmin)
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Pengaduan per Kategori</h3>
+                </div>
+                <div class="card-body">
+                    @forelse ($perCategory as $item)
+                        @php($persen = $total > 0 ? round($item->complaints_count / $total * 100) : 0)
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between small">
+                                <a href="{{ route('complaints.index', ['category_id' => $item->id]) }}">{{ $item->name }}</a>
+                                <span>{{ $item->complaints_count }} ({{ $persen }}%)</span>
+                            </div>
+                            <div class="progress" role="progressbar" aria-valuenow="{{ $persen }}" aria-valuemin="0"
+                                aria-valuemax="100">
+                                <div class="progress-bar" style="width: {{ $persen }}%"></div>
+                            </div>
                         </div>
-                        <div class="progress" role="progressbar" aria-valuenow="{{ $persen }}" aria-valuemin="0"
-                            aria-valuemax="100">
-                            <div class="progress-bar" style="width: {{ $persen }}%"></div>
-                        </div>
-                    </div>
-                @empty
-                    <p class="text-center text-secondary mb-0">Belum ada kategori.</p>
-                @endforelse
+                    @empty
+                        <p class="text-center text-secondary mb-0">Belum ada kategori.</p>
+                    @endforelse
+                </div>
             </div>
         </div>
-    </div>
+    @endif
 @endsection
