@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ComplaintController;
+use App\Http\Controllers\ComplaintReportController;
 use App\Http\Controllers\ComplaintResponseController;
 use App\Http\Controllers\ComplaintStatusController;
 use App\Http\Controllers\DashboardController;
@@ -43,11 +44,15 @@ Route::middleware('auth')->group(function () {
         ->name('complaints.responses.store');
     Route::delete('/pengaduan/{complaint}/tanggapan/{response}', [ComplaintResponseController::class, 'destroy'])
         ->name('complaints.responses.destroy');
+    Route::get('/pengaduan/{complaint}/tiket', [ComplaintReportController::class, 'tiket'])
+        ->name('complaints.ticket');
 
     // Khusus admin
     Route::middleware(AdminOnly::class)->group(function () {
         Route::patch('/pengaduan/{complaint}/status', [ComplaintStatusController::class, 'update'])
             ->name('complaints.status.update');
+        Route::get('/laporan/pengaduan', [ComplaintReportController::class, 'rekap'])
+            ->name('reports.complaints');
 
         Route::resource('kategori', CategoryController::class)
             ->parameters(['kategori' => 'category'])

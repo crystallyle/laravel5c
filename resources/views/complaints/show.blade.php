@@ -19,6 +19,11 @@
 @endsection
 
 @section('content')
+    @php
+        $steps = array_keys(Format::STATUS);
+        $current = array_search($complaint->status, $steps);
+    @endphp
+
     <div class="col-lg-8">
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -32,6 +37,26 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
         @endif
+
+        {{-- Progres laporan --}}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title">Progres Laporan</h3>
+            </div>
+            <div class="card-body">
+                <div class="d-flex text-center">
+                    @foreach ($steps as $i => $key)
+                        <div class="flex-fill">
+                            <i class="bi {{ $i <= $current ? 'bi-check-circle-fill text-' . Format::statusClass($key) : 'bi-circle text-secondary' }} fs-2"
+                                aria-hidden="true"></i>
+                            <div class="mt-1 {{ $i === $current ? 'fw-bold' : 'text-secondary' }}">
+                                {{ Format::statusLabel($key) }}
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
 
         {{-- Informasi utama --}}
         <div class="card mb-4">
@@ -245,6 +270,9 @@
         </div>
 
         <div class="d-grid gap-2 mb-4">
+            <a href="{{ route('complaints.ticket', $complaint) }}" target="_blank" class="btn btn-success">
+                <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Unduh Tiket PDF
+            </a>
             @can('update', $complaint)
                 <a href="{{ route('complaints.edit', $complaint) }}" class="btn btn-primary">
                     <i class="bi bi-pencil me-1" aria-hidden="true"></i> Ubah pengaduan

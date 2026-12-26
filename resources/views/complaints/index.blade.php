@@ -25,12 +25,50 @@
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
             </div>
         @endif
+        @if ($errors->any())
+            <div class="alert alert-danger" role="alert">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
 
         <div class="card mb-4">
-            <div class="card-header d-flex align-items-center">
+            <div class="card-header d-flex align-items-center gap-2">
                 <h3 class="card-title me-auto">
                     {{ auth()->user()->isAdmin() ? 'Semua Pengaduan' : 'Pengaduan yang Saya Kirim' }}
                 </h3>
+
+                @if (auth()->user()->isAdmin())
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-danger dropdown-toggle" type="button"
+                            data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                            <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Cetak PDF
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 290px;">
+                            <form method="GET" action="{{ route('reports.complaints') }}" target="_blank">
+                                @foreach (['q', 'status', 'category_id'] as $field)
+                                    @if (request()->filled($field))
+                                        <input type="hidden" name="{{ $field }}" value="{{ request($field) }}">
+                                    @endif
+                                @endforeach
+                                <p class="small text-secondary mb-2">
+                                    Mengikuti pencarian, status, dan kategori yang sedang aktif.
+                                </p>
+                                <div class="mb-2">
+                                    <label for="pdf_dari" class="form-label small mb-1">Dari tanggal</label>
+                                    <input type="date" id="pdf_dari" name="dari" class="form-control form-control-sm">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="pdf_sampai" class="form-label small mb-1">Sampai tanggal</label>
+                                    <input type="date" id="pdf_sampai" name="sampai" class="form-control form-control-sm">
+                                </div>
+                                <button type="submit" class="btn btn-danger btn-sm w-100">Cetak</button>
+                            </form>
+                        </div>
+                    </div>
+                @endif
+
                 <a href="{{ route('complaints.create') }}" class="btn btn-sm btn-success">
                     <i class="bi bi-plus-circle me-1" aria-hidden="true"></i> Buat Pengaduan
                 </a>
